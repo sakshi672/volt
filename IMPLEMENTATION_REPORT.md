@@ -1,5 +1,15 @@
 # VOLT implementation report
 
+## Visual refresh — 14 December 2026
+
+Refined the existing application locally: enlarged the hero typography and product stage; replaced decorative hero statistics with platform characteristics; introduced a porcelain/graphite editorial hierarchy; restyled technical controls, laboratory panels, calculators, campaign gallery, dashboard and footer across desktop/tablet/mobile breakpoints. Default silver paint and gloss finish now support the studio lighting. Existing stored paint values are validated against the active palette.
+
+Vehicle revisions include smoother interpolated lofts, outward-facing normals and closed fascia caps, geometric wheel clearances, revised body/glass proportions, wheel rim details, scale-correct component bevels and emissive front/rear strips. The model remains an original conceptual abstraction. Engineering calculations and scientific assumptions were unchanged.
+
+Verification for this refresh: production build and its TypeScript check passed; ESLint passed; all 10 existing engineering tests passed. Latest CSS is 43.75 kB (9.72 kB gzip) and the lazy scene component module is 15.22 kB (5.58 kB gzip). The generated HTML preloads both React and the shared Three.js vendor bundle; the vendor payload is not fully deferred. Browser discovery reported both `The browser access host is unavailable` and a missing native Computer Use pipe, so rendered visual QA and pointer/touch behavior could not be checked. These design changes have not been committed or pushed automatically.
+
+---
+
 Built locally in `C:\Users\Sakshi Gupta\volt`. Other design projects were not edited. No site was published and no backend, credentials or paid APIs are required.
 
 ## Delivered

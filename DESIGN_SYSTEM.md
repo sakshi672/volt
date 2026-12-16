@@ -1,5 +1,11 @@
 # VOLT design system
 
+## Studio visual refresh — 14 December 2026
+
+`src/visual.css` is the presentation theme over the shared layouts and functional states in `src/style.css`. The refreshed direction uses a porcelain product stage, graphite editorial chapters and restrained energy-green controls. Oversized V1 lettering and an orbital ground guide frame the interactive vehicle. The manifesto now provides a dark editorial pause, while the calculator pairs a dark input panel with a high-contrast energy result.
+
+The original procedural vehicle now has interpolated longitudinal surfaces, closed end caps, shaped wheel openings, a lower fastback glass profile, refined wheel rims, narrow emissive light strips and controlled strip-light reflections. Rounded component bevels scale to their dimensions so thin parts keep their intended proportions. No stock vehicle imagery or new external visual assets were introduced.
+
 ## Identity
 
 Wide modular SVG lettering uses a split angular V, open geometric O, architectural L and extended T. The separate transformation symbol uses paired converging paths, rather than a generic lightning bolt. SVG assets remain editable. V1 uses condensed monumental typography as an architectural backdrop.

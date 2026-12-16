@@ -26,6 +26,7 @@ import {
 import type { Scenario } from "./engineering";
 import type { View } from "./Scene";
 import "./style.css";
+import "./visual.css";
 const Scene = lazy(() => import("./Scene"));
 const disclosure =
   "VOLT is an independent conceptual design and educational visualization project. V1 is a fictional electric mobility platform. Vehicle specifications, engineering models and simulated telemetry are illustrative and do not represent a validated commercial vehicle or battery system.";
@@ -96,7 +97,7 @@ function SceneWrap(props: React.ComponentProps<typeof Scene>) {
   );
 }
 const colors = [
-  ["Brushed Silver", "#aeb6ae"],
+  ["Brushed Silver", "#bbc1c5"],
   ["Porcelain White", "#eceee7"],
   ["Graphite Black", "#343d3c"],
   ["Energy Green", "#b1cb48"],
@@ -105,7 +106,8 @@ const colors = [
 function Hero() {
   const [color, setColor] = useState(() => {
     try {
-      return localStorage.getItem("volt-color") || colors[0][1];
+      const stored = localStorage.getItem("volt-color");
+      return colors.some(([, hex]) => hex === stored) ? stored! : colors[0][1];
     } catch {
       return colors[0][1];
     }
@@ -114,7 +116,7 @@ function Hero() {
   const [reset, setReset] = useState(0);
   const [angle, setAngle] = useState("Perspective");
   const [wheel, setWheel] = useState("Aero");
-  const [finish, setFinish] = useState("Satin");
+  const [finish, setFinish] = useState("Gloss");
   const [config, setConfig] = useState(false);
   useEffect(() => {
     try {
@@ -129,7 +131,7 @@ function Hero() {
         <Label>
           <span className="tiny-symbol">⌁</span> THE ARCHITECTURE OF ENERGY
         </Label>
-        <span className="mono">INDEPENDENT CONCEPT · EST. 2026</span>
+        <span className="mono">VOLT DESIGN STUDIO / CONCEPT V1</span>
       </div>
       <div className="hero-title">
         <h1>
@@ -138,7 +140,9 @@ function Hero() {
           <span>engineered.</span>
         </h1>
         <div className="hero-intro">
-          <span className="cross">＋</span>
+          <span className="cross" aria-hidden="true">
+            ⌁
+          </span>
           <p>
             Every movement begins with energy.
             <br />
@@ -147,6 +151,7 @@ function Hero() {
         </div>
       </div>
       <div className="hero-studio">
+        <div className="studio-orbit" aria-hidden="true" />
         <div className="giant-v1" aria-hidden="true">
           V1
         </div>
@@ -164,9 +169,9 @@ function Hero() {
           finish={finish}
         />
         <div className="vehicle-annotation">
-          <span /> SINGLE-MOTOR ARCHITECTURE
+          <span /> V1 / ELECTRIC MOBILITY CONCEPT
           <br />
-          <small>Original procedural concept</small>
+          <small>Designed around energy.</small>
         </div>
         <div className="orbit-hint">
           <Move3d size={16} /> DRAG TO EXPLORE <span>360°</span>
@@ -247,7 +252,7 @@ function Hero() {
             onClick={() => {
               setColor(colors[0][1]);
               setWheel("Aero");
-              setFinish("Satin");
+              setFinish("Gloss");
               setAngle("Perspective");
               setReset(reset + 1);
             }}
@@ -272,16 +277,16 @@ function Hero() {
         </div>
         <div className="concept-specs">
           <div>
-            <strong>01</strong>
-            <span>INTEGRATED PLATFORM</span>
+            <strong>Electric.</strong>
+            <span>SINGLE-MOTOR PLATFORM</span>
           </div>
           <div>
-            <strong>08</strong>
-            <span>ENERGY TRANSFORMATIONS</span>
+            <strong>Modular.</strong>
+            <span>CELL TO PACK ARCHITECTURE</span>
           </div>
           <div>
-            <strong>∞</strong>
-            <span>POSSIBILITIES TO EXPLORE</span>
+            <strong>Intelligent.</strong>
+            <span>CONNECTED ENERGY SYSTEMS</span>
           </div>
         </div>
         <a

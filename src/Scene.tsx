@@ -42,49 +42,98 @@ function Loft({
   glass = false,
   opacity = 1,
   roughness = 0.27,
+  wheelArches = false,
 }: {
   rings: number[][];
   color: string;
   glass?: boolean;
   opacity?: number;
   roughness?: number;
+  wheelArches?: boolean;
 }) {
   const geo = useMemo(() => {
     const points: number[] = [],
       indices: number[] = [];
-    const count = 32;
-    rings.forEach(([x, low, high, width]) => {
-      for (let j = 0; j < count; j++) {
-        const t = (j / count) * Math.PI * 2;
-        points.push(
-          x,
-          low + ((high - low) * (Math.sin(t) + 1)) / 2,
-          width * Math.cos(t),
+    const count = 48;
+    const smoothRings: number[][] = [];
+    // Interpolate the longitudinal profile instead of exposing faceted ring joins.
+    for (let i = 0; i < rings.length - 1; i++) {
+      for (let k = 0; k < 8; k++) {
+        const t = k / 8,
+          t2 = t * t,
+          t3 = t2 * t;
+        smoothRings.push(
+          rings[i].map((_, j) => {
+            const a = rings[Math.max(0, i - 1)][j],
+              b = rings[i][j],
+              c = rings[i + 1][j],
+              d = rings[Math.min(rings.length - 1, i + 2)][j];
+            return (
+              0.5 *
+              (2 * b +
+                (-a + c) * t +
+                (2 * a - 5 * b + 4 * c - d) * t2 +
+                (-a + 3 * b - 3 * c + d) * t3)
+            );
+          }),
         );
       }
+    }
+    smoothRings.push(rings[rings.length - 1]);
+    smoothRings.forEach(([x, low, high, width]) => {
+      for (let j = 0; j < count; j++) {
+        const t = (j / count) * Math.PI * 2;
+        const side = Math.cos(t);
+        let y = low + ((high - low) * (Math.sin(t) + 1)) / 2;
+        if (wheelArches) {
+          for (const axle of [-1.58, 1.65]) {
+            const dx = x - axle;
+            if (Math.abs(dx) < 0.535) {
+              const arch = 0.48 + Math.sqrt(0.535 * 0.535 - dx * dx);
+              const shoulder = THREE.MathUtils.smoothstep(
+                Math.abs(side),
+                0.55,
+                0.82,
+              );
+              y = Math.max(y, low + (arch - low) * shoulder);
+            }
+          }
+        }
+        points.push(x, y, width * side);
+      }
     });
-    for (let i = 0; i < rings.length - 1; i++)
+    for (let i = 0; i < smoothRings.length - 1; i++)
       for (let j = 0; j < count; j++) {
         const a = i * count + j,
           b = i * count + ((j + 1) % count),
           c = a + count,
           d = b + count;
-        indices.push(a, b, c, b, d, c);
+        indices.push(a, c, b, b, c, d);
       }
+    for (const end of [0, smoothRings.length - 1]) {
+      const [x, low, high] = smoothRings[end];
+      const center = points.length / 3;
+      points.push(x, (low + high) / 2, 0);
+      for (let j = 0; j < count; j++) {
+        const a = end * count + j,
+          b = end * count + ((j + 1) % count);
+        indices.push(...(end === 0 ? [center, a, b] : [center, b, a]));
+      }
+    }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
     g.setIndex(indices);
     g.computeVertexNormals();
     return g;
-  }, [rings]);
+  }, [rings, wheelArches]);
   return (
     <mesh geometry={geo} castShadow receiveShadow>
       <meshPhysicalMaterial
         color={color}
-        metalness={glass ? 0.25 : 0.65}
+        metalness={glass ? 0.35 : 0.72}
         roughness={glass ? 0.12 : roughness}
         clearcoat={1}
-        clearcoatRoughness={0.15}
+        clearcoatRoughness={0.08}
         transparent={opacity < 1 || glass}
         opacity={glass ? Math.min(opacity, 0.92) : opacity}
         side={THREE.DoubleSide}
@@ -99,17 +148,19 @@ function Box({
   color = "#a5acad",
   opacity = 1,
   onClick,
+  emissive,
 }: {
   position: [number, number, number];
   size: [number, number, number];
   color?: string;
   opacity?: number;
   onClick?: () => void;
+  emissive?: string;
 }) {
   return (
     <RoundedBox
       args={size}
-      radius={0.035}
+      radius={Math.min(0.035, ...size.map((v) => v * 0.4))}
       smoothness={2}
       position={position}
       castShadow
@@ -127,6 +178,8 @@ function Box({
         roughness={0.36}
         transparent={opacity < 1}
         opacity={opacity}
+        emissive={emissive}
+        emissiveIntensity={emissive ? 1.5 : 0}
       />
     </RoundedBox>
   );
@@ -201,22 +254,26 @@ function Flow({ reverse = false }: { reverse?: boolean }) {
   );
 }
 const bodyRings = [
-  [-2.53, 0.74, 0.78, 0.1],
-  [-2.4, 0.59, 0.98, 0.72],
-  [-2.05, 0.53, 1.08, 0.94],
-  [-1.35, 0.52, 1.15, 1],
-  [-0.45, 0.54, 1.15, 0.99],
-  [0.7, 0.56, 1.17, 1],
-  [1.7, 0.59, 1.14, 0.98],
-  [2.3, 0.66, 1.02, 0.83],
-  [2.48, 0.77, 0.87, 0.35],
+  [-2.55, 0.6, 0.92, 0.65],
+  [-2.42, 0.52, 1.03, 0.87],
+  [-2.06, 0.5, 1.12, 0.99],
+  [-1.58, 0.49, 1.18, 1.02],
+  [-1.04, 0.48, 1.15, 0.99],
+  [-0.3, 0.47, 1.14, 0.96],
+  [0.65, 0.48, 1.18, 0.99],
+  [1.65, 0.5, 1.24, 1.035],
+  [2.15, 0.54, 1.16, 1.0],
+  [2.46, 0.59, 1.05, 0.9],
+  [2.5, 0.65, 0.99, 0.78],
 ];
 const roofRings = [
-  [-1.3, 1.06, 1.1, 0.71],
-  [-0.62, 1.06, 1.72, 0.79],
-  [0.05, 1.08, 1.83, 0.79],
-  [0.75, 1.09, 1.76, 0.76],
-  [1.48, 1.09, 1.18, 0.75],
+  [-1.24, 1.075, 1.1, 0.72],
+  [-0.85, 1.09, 1.39, 0.76],
+  [-0.38, 1.1, 1.67, 0.75],
+  [0.35, 1.1, 1.73, 0.75],
+  [0.91, 1.11, 1.65, 0.73],
+  [1.45, 1.12, 1.4, 0.74],
+  [1.8, 1.14, 1.2, 0.75],
 ];
 function Vehicle({
   view = "exterior",
@@ -354,6 +411,18 @@ function Vehicle({
                   roughness={0.28}
                 />
               </mesh>
+              <mesh position={[0, z * 0.16, 0]} rotation={[Math.PI / 2, 0, 0]}>
+                <torusGeometry args={[0.342, 0.012, 6, 48]} />
+                <meshStandardMaterial
+                  color="#c8ced0"
+                  metalness={0.9}
+                  roughness={0.18}
+                />
+              </mesh>
+              <mesh position={[0, z * 0.13, 0]} rotation={[Math.PI / 2, 0, 0]}>
+                <torusGeometry args={[0.425, 0.008, 4, 48]} />
+                <meshStandardMaterial color="#30383b" roughness={0.7} />
+              </mesh>
               {Array.from({ length: wheel === "Aero" ? 5 : 10 }, (_, i) => (
                 <mesh
                   key={i}
@@ -370,7 +439,9 @@ function Vehicle({
                     0,
                   ]}
                 >
-                  <boxGeometry args={[0.07, 0.028, 0.3]} />
+                  <boxGeometry
+                    args={[wheel === "Aero" ? 0.12 : 0.055, 0.028, 0.32]}
+                  />
                   <meshStandardMaterial
                     color="#adb7b3"
                     metalness={0.85}
@@ -419,43 +490,58 @@ function Vehicle({
             color={color}
             opacity={opacity}
             roughness={finish === "Gloss" ? 0.13 : 0.36}
+            wheelArches
           />
-          <Loft rings={roofRings} color="#263638" glass opacity={opacity} />
+          <Loft rings={roofRings} color="#152329" glass opacity={opacity} />
           <Box
-            position={[-2.37, 0.94, 0]}
-            size={[0.045, 0.045, 1.42]}
-            color="#edf7e9"
+            position={[-2.52, 0.64, 0]}
+            size={[0.055, 0.09, 1.42]}
+            color="#20272a"
             opacity={opacity}
           />
           <Box
-            position={[2.35, 0.94, 0]}
+            position={[2.45, 0.67, 0]}
+            size={[0.055, 0.11, 1.5]}
+            color="#20272a"
+            opacity={opacity}
+          />
+          <Box
+            position={[-2.53, 0.94, 0]}
+            size={[0.035, 0.027, 1.45]}
+            color="#edf7e9"
+            emissive="#d6f1ff"
+            opacity={opacity}
+          />
+          <Box
+            position={[2.49, 1, 0]}
             size={[0.04, 0.034, 1.4]}
             color="#d75a42"
+            emissive="#d63723"
             opacity={opacity}
           />
           {[-1, 1].map((z) => (
             <group key={z}>
               <Box
-                position={[-0.48, 1.43, z * 0.75]}
-                size={[0.035, 0.52, 0.025]}
-                color={color}
+                position={[0.35, 1.4, z * 0.74]}
+                size={[0.035, 0.45, 0.025]}
+                color="#162128"
                 opacity={opacity}
               />
               <Box
-                position={[0.64, 1.43, z * 0.75]}
-                size={[0.045, 0.52, 0.025]}
-                color={color}
+                position={[0, 0.57, z * 0.965]}
+                size={[1.98, 0.085, 0.05]}
+                color="#303b3e"
                 opacity={opacity}
               />
               <Box
-                position={[0.2, 0.97, z * 0.97]}
+                position={[0.2, 1.08, z * 0.955]}
                 size={[0.25, 0.025, 0.02]}
                 color="#313a39"
                 opacity={opacity}
               />
               <Box
-                position={[-0.67, 1.18, z * 1.02]}
-                size={[0.24, 0.1, 0.16]}
+                position={[-0.69, 1.27, z * 1.01]}
+                size={[0.22, 0.065, 0.14]}
                 color={color}
                 opacity={opacity}
               />
@@ -806,10 +892,11 @@ export default function Scene(props: Props) {
               powerPreference: "high-performance",
             }}
           >
-            <ambientLight intensity={0.8} />
+            <ambientLight intensity={0.55} />
+            <hemisphereLight args={["#e9f1ff", "#7c807c", 1.2]} />
             <directionalLight
               position={[-3, 7, 4]}
-              intensity={3}
+              intensity={2.8}
               castShadow
               shadow-mapSize={[1024, 1024]}
             />
@@ -818,19 +905,19 @@ export default function Scene(props: Props) {
                 <Lightformer
                   position={[0, 5, -3]}
                   rotation={[Math.PI / 2, 0, 0]}
-                  scale={[10, 6, 1]}
-                  intensity={3}
+                  scale={[9, 3, 1]}
+                  intensity={4}
                 />
                 <Lightformer
                   position={[-4, 3, 2]}
                   rotation={[0, Math.PI / 2, 0]}
-                  scale={[7, 3, 1]}
-                  intensity={4}
+                  scale={[7, 1.2, 1]}
+                  intensity={5}
                 />
                 <Lightformer
                   position={[3, 1, -4]}
-                  scale={[8, 2, 1]}
-                  intensity={2}
+                  scale={[8, 1.2, 1]}
+                  intensity={3}
                 />
               </Environment>
               {props.kind === "battery" ? (
@@ -842,9 +929,9 @@ export default function Scene(props: Props) {
               )}
               <ContactShadows
                 position={[0, -0.04, 0]}
-                opacity={0.43}
+                opacity={0.48}
                 scale={13}
-                blur={2.5}
+                blur={2.8}
                 far={4}
                 resolution={256}
                 frames={1}
